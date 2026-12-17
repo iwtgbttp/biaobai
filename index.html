@@ -177,20 +177,29 @@
     text-align:right;font-size:12px;color:#a7bcc9;margin-top:14px;letter-spacing:1px;
   }
 
-  /* 进入层 */
+  /* 进入层（加载页） */
   .enter{
     position:fixed;inset:0;background:linear-gradient(165deg,#5bc4ec,#3aa8d8);
-    display:none;align-items:center;justify-content:center;z-index:80;
+    display:flex;align-items:center;justify-content:center;z-index:80;
     flex-direction:column;color:#fff;text-align:center;padding:30px;
   }
-  .enter.show{display:flex;}
   .enter-title{font-size:22px;font-weight:700;letter-spacing:2px;margin-bottom:10px;}
-  .enter-sub{font-size:14px;opacity:.9;margin-bottom:28px;letter-spacing:1px;}
+  .enter-sub{font-size:14px;opacity:.9;margin-bottom:24px;letter-spacing:1px;}
+  .load-bar{
+    width:210px;height:6px;background:rgba(255,255,255,.28);border-radius:3px;
+    overflow:hidden;margin:0 auto 10px;
+  }
+  .load-fill{height:100%;width:0;background:#fff;border-radius:3px;transition:width .2s;}
+  .load-text{font-size:12px;opacity:.9;margin-bottom:20px;}
   .enter-btn{
     padding:14px 44px;font-size:17px;font-weight:700;color:#3aa8d8;
     background:#fff;border:none;border-radius:999px;cursor:pointer;
     box-shadow:0 8px 24px rgba(0,0,0,.18);
     animation:bounce 1.6s infinite;
+  }
+  .enter-btn:disabled{
+    background:rgba(255,255,255,.55);color:rgba(58,168,216,.6);
+    cursor:not-allowed;animation:none;box-shadow:none;
   }
   @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 </style>
@@ -245,11 +254,13 @@
 <div id="toast"></div>
 <div class="float-hearts" id="hearts"></div>
 
-<!-- 进入层（音乐被浏览器拦截时弹出） -->
+<!-- 进入层（加载页） -->
 <div class="enter" id="enter">
   <div class="enter-title">Yu.繁 · 忆闪</div>
   <div class="enter-sub">进来看看</div>
-  <button class="enter-btn" id="enterBtn">点进去 ▶</button>
+  <div class="load-bar"><div class="load-fill" id="loadFill"></div></div>
+  <div class="load-text" id="loadText">加载中 0%</div>
+  <button class="enter-btn" id="enterBtn" disabled>加载中…</button>
 </div>
 
 <script>
@@ -328,23 +339,10 @@
   function startMusic(){
     var p;
     try { p = audio.play(); } catch(e){ p = null; }
-    if(p && p.then){
-      p.then(function(){
-        musicStarted = true;
-        musicToggle.textContent = "🔊";
-        musicToggle.classList.remove("muted");
-        enter.classList.remove("show");
-      }).catch(function(){
-        // 浏览器拦截了自动播放，弹出进入层
-        enter.classList.add("show");
-      });
-    } else {
-      // 老内核不返回 promise，视为已播放
-      musicStarted = true;
-      musicToggle.textContent = "🔊";
-      musicToggle.classList.remove("muted");
-      enter.classList.remove("show");
-    }
+    if(p && p.catch){ p.catch(function(){}); }
+    musicStarted = true;
+    musicToggle.textContent = "🔊";
+    musicToggle.classList.remove("muted");
   }
   musicToggle.addEventListener("click", function(e){
     e.stopPropagation();
@@ -360,9 +358,49 @@
       musicToggle.classList.add("muted");
     }
   });
+
+  /* ============ 预加载资源 + 进度条 ============ */
+  var loadFill = document.getElementById("loadFill");
+  var loadText = document.getElementById("loadText");
+  var resources = ["1/1.gif", "1/2.gif", "assets/ringtone.mp3", "assets/icon.png"];
+  var loadedCount = 0;
+
+  function onResourceLoad(){
+    loadedCount++;
+    var pct = Math.floor(loadedCount / resources.length * 100);
+    loadFill.style.width = pct + "%";
+    loadText.textContent = "加载中 " + pct + "%";
+    if(loadedCount >= resources.length){
+      loadText.textContent = "加载完成";
+      enterBtn.disabled = false;
+      enterBtn.textContent = "点进去 ▶";
+    }
+  }
+  resources.forEach(function(src){
+    var done = false;
+    if(src.indexOf(".mp3") > -1){
+      var a = new Audio(src);
+      a.preload = "auto";
+      a.oncanplaythrough = function(){ if(!done){ done = true; onResourceLoad(); } };
+      a.onerror = function(){ if(!done){ done = true; onResourceLoad(); } };
+      a.load();
+    } else {
+      var img = new Image();
+      img.onload = function(){ if(!done){ done = true; onResourceLoad(); } };
+      img.onerror = function(){ if(!done){ done = true; onResourceLoad(); } };
+      img.src = src;
+    }
+  });
+
   enterBtn.addEventListener("click", function(e){
     e.stopPropagation();
+    if(enterBtn.disabled) return;
     startMusic();
+    enter.style.display = "none";
+    runTypewriter();
+    for(var i=0;i<8;i++){
+      setTimeout(function(){ spawnHearts(1); }, i*280);
+    }
   });
 
   /* ============ 打字机 ============ */
@@ -488,12 +526,6 @@
       })();
     }
   }
-  runTypewriter();
-  startMusic();
-  for(var i=0;i<8;i++){
-    setTimeout(function(){ spawnHearts(1); }, i*280);
-  }
-
   /* ============ 退出提示 ============ */
   window.addEventListener("beforeunload", function(e){
     e.preventDefault();
