@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#50c4e5">
 <title>Yu.繁 · 忆闪</title>
-<link rel="icon" href="assets/icon.png">
+<link rel="icon" href="https://cdn.jsdelivr.net/gh/iwtgbttp/biaobai@main/assets/icon.png">
 <style>
   :root{
     --blue:#50c4e5;
@@ -218,8 +218,8 @@
 
     <div class="photo-wrap">
       <div class="gif-stack">
-        <img src="1/1.gif" alt="">
-        <img src="1/2.gif" alt="">
+        <img src="https://cdn.jsdelivr.net/gh/iwtgbttp/biaobai@main/1/1.gif" alt="">
+        <img src="https://cdn.jsdelivr.net/gh/iwtgbttp/biaobai@main/1/2.gif" alt="">
       </div>
     </div>
 
@@ -329,7 +329,7 @@
   var musicToggle = document.getElementById("musicToggle");
 
   /* ============ 背景音乐 ============ */
-  var audio = new Audio("assets/ringtone.mp3");
+  var audio = new Audio("https://cdn.jsdelivr.net/gh/iwtgbttp/biaobai@main/assets/ringtone.mp3");
   audio.loop = true;
   audio.volume = 0.7;
   var musicStarted = false;
@@ -362,7 +362,12 @@
   /* ============ 预加载资源 + 进度条 ============ */
   var loadFill = document.getElementById("loadFill");
   var loadText = document.getElementById("loadText");
-  var resources = ["1/1.gif", "1/2.gif", "assets/ringtone.mp3", "assets/icon.png"];
+  var resources = [
+    "https://cdn.jsdelivr.net/gh/iwtgbttp/biaobai@main/1/1.gif",
+    "https://cdn.jsdelivr.net/gh/iwtgbttp/biaobai@main/1/2.gif",
+    "https://cdn.jsdelivr.net/gh/iwtgbttp/biaobai@main/assets/ringtone.mp3",
+    "https://cdn.jsdelivr.net/gh/iwtgbttp/biaobai@main/assets/icon.png"
+  ];
   var loadedCount = 0;
 
   function onResourceLoad(){
