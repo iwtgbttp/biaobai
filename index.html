@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#50c4e5">
+<title>Yu.繁 · 忆闪</title>
+<link rel="icon" href="assets/icon.png">
+<style>
+  :root{
+    --blue:#50c4e5;
+    --teal:#3aa8d8;
+    --deep:#2b2b40;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:linear-gradient(165deg,#eaf7ff 0%,#f2fbff 45%,#eef3ff 100%);
+    display:flex;flex-direction:column;
+    overflow:hidden;
+    color:var(--deep);
+  }
+
+  /* 顶部蓝条 */
+  .topbar{
+    flex:0 0 auto;
+    background:var(--blue);
+    color:#fff;
+    height:44px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:17px;font-weight:600;letter-spacing:1px;
+    box-shadow:0 2px 10px rgba(80,196,229,.35);
+    position:relative;z-index:10;
+  }
+  .topbar .dot{opacity:.75;margin:0 5px;}
+
+  /* 音乐开关 */
+  .music-toggle{
+    position:absolute;right:10px;top:7px;
+    width:30px;height:30px;border-radius:50%;
+    background:rgba(255,255,255,.25);border:none;color:#fff;font-size:15px;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;
+  }
+  .music-toggle.muted{opacity:.55;}
+
+  /* 滚动内容 */
+  .scroll{
+    flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    padding:20px 20px 100px;
+  }
+  .card{
+    background:rgba(255,255,255,.9);
+    border-radius:20px;
+    padding:22px 18px;
+    box-shadow:0 8px 28px rgba(80,150,190,.14);
+    backdrop-filter:blur(6px);
+  }
+
+  .subtitle{
+    text-align:center;font-size:14px;color:#8aa0ae;
+    margin-bottom:14px;font-weight:500;letter-spacing:1px;
+  }
+
+  /* 打字机 */
+  .typewriter{
+    font-size:16px;line-height:2;
+    white-space:pre-wrap;word-break:break-word;
+    min-height:260px;
+    transition:color .12s;
+    color:#3a5a6b;
+  }
+  .typewriter .cursor{
+    display:inline-block;width:2px;height:1.1em;vertical-align:-2px;
+    background:currentColor;margin-left:1px;
+    animation:blink .7s steps(1) infinite;
+  }
+  @keyframes blink{50%{opacity:0}}
+
+  /* 照片 */
+  .photo-wrap{
+    display:flex;justify-content:center;margin:20px 0 2px;
+  }
+  .gif-stack{
+    display:flex;flex-direction:column;width:300px;max-width:100%;
+    box-shadow:0 10px 30px rgba(80,150,190,.28);
+    border-radius:14px;overflow:hidden;background:#fff;
+  }
+  .gif-stack img{
+    width:100%;display:block;
+  }
+
+  /* 按钮（固定底栏） */
+  .btn-row{
+    position:fixed;left:0;right:0;bottom:0;z-index:40;
+    display:flex;justify-content:center;gap:40px;
+    padding:14px 0 calc(14px + env(safe-area-inset-bottom));
+    background:rgba(255,255,255,.92);
+    box-shadow:0 -4px 16px rgba(0,0,0,.06);
+  }
+  .btn{
+    min-width:110px;padding:12px 30px;font-size:17px;font-weight:700;
+    border:none;border-radius:999px;cursor:pointer;
+    transition:transform .12s,box-shadow .12s;
+  }
+  .btn:active{transform:scale(.94);}
+  .btn-yes{
+    background:linear-gradient(135deg,#5bc4ec,#3aa8d8);
+    color:#fff;box-shadow:0 8px 20px rgba(58,168,216,.35);
+  }
+  .btn-no{
+    background:#fff;color:#3a7a96;
+    border:2px solid #cfe9f5;
+    box-shadow:0 8px 20px rgba(0,0,0,.06);
+  }
+
+  /* 弹窗 */
+  .mask{
+    position:fixed;inset:0;background:rgba(30,50,70,.5);
+    display:none;align-items:center;justify-content:center;z-index:50;
+    padding:0 30px;
+  }
+  .mask.show{display:flex;}
+  .dialog{
+    width:100%;max-width:320px;background:#fff;border-radius:16px;
+    overflow:hidden;text-align:center;
+    animation:pop .25s ease;
+  }
+  @keyframes pop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+  .dialog .d-title{
+    padding:16px 16px 4px;font-size:15px;font-weight:600;color:#3a7a96;
+  }
+  .dialog .d-body{
+    padding:14px 20px 20px;font-size:15px;line-height:1.7;color:#4a5a66;
+    word-break:break-word;
+  }
+  .dialog .d-actions{
+    display:flex;border-top:1px solid #eef3f7;
+  }
+  .dialog .d-btn{
+    flex:1;padding:13px 0;font-size:16px;font-weight:600;
+    border:none;background:none;cursor:pointer;color:#3aa8d8;
+  }
+  .dialog .d-btn + .d-btn{border-left:1px solid #eef3f7;}
+
+  /* toast */
+  #toast{
+    position:fixed;left:50%;bottom:90px;transform:translateX(-50%);
+    background:rgba(30,50,70,.8);color:#fff;padding:10px 18px;
+    border-radius:999px;font-size:14px;max-width:80vw;text-align:center;
+    opacity:0;transition:opacity .25s;z-index:60;pointer-events:none;
+  }
+  #toast.show{opacity:1;}
+
+  /* 漂浮粒子 */
+  .float-hearts{position:fixed;inset:0;pointer-events:none;z-index:1;}
+  .fh{
+    position:absolute;bottom:-30px;font-size:18px;opacity:.45;
+    animation:floatUp linear forwards;
+  }
+  @keyframes floatUp{
+    to{transform:translateY(-110vh) rotate(360deg);opacity:0;}
+  }
+
+  /* 收尾页 */
+  .bye{
+    display:none;position:fixed;inset:0;background:linear-gradient(165deg,#5bc4ec,#3aa8d8);
+    align-items:center;justify-content:center;z-index:70;flex-direction:column;color:#fff;
+    text-align:center;padding:30px;
+  }
+  .bye.show{display:flex;}
+  .bye .big{font-size:44px;margin-bottom:16px;}
+  .bye h2{margin-bottom:12px;}
+  .bye p{font-size:15px;opacity:.92;line-height:1.8;max-width:280px;}
+
+  .sign{
+    text-align:right;font-size:12px;color:#a7bcc9;margin-top:14px;letter-spacing:1px;
+  }
+
+  /* 进入层 */
+  .enter{
+    position:fixed;inset:0;background:linear-gradient(165deg,#5bc4ec,#3aa8d8);
+    display:none;align-items:center;justify-content:center;z-index:80;
+    flex-direction:column;color:#fff;text-align:center;padding:30px;
+  }
+  .enter.show{display:flex;}
+  .enter-title{font-size:22px;font-weight:700;letter-spacing:2px;margin-bottom:10px;}
+  .enter-sub{font-size:14px;opacity:.9;margin-bottom:28px;letter-spacing:1px;}
+  .enter-btn{
+    padding:14px 44px;font-size:17px;font-weight:700;color:#3aa8d8;
+    background:#fff;border:none;border-radius:999px;cursor:pointer;
+    box-shadow:0 8px 24px rgba(0,0,0,.18);
+    animation:bounce 1.6s infinite;
+  }
+  @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  Yu.繁<span class="dot">·</span>忆闪
+  <button class="music-toggle" id="musicToggle" title="音乐开关">🔊</button>
+</header>
+
+<div class="scroll">
+  <div class="card">
+    <div class="subtitle">关于你的一些小事</div>
+    <div class="typewriter" id="typewriter">我希望有个如你一般的人，<br>打中路如风，带节奏如光，<br>从清晨到夜晚，从星耀到荣耀。<br>只要最后，能一起上分，就好。<br><br>金风玉露一相逢，便胜却人间无数。<br>峡谷这么大，偏偏就排到了你。<br><br>你眼里有春和秋，胜过我见过的一切山川流。<br>遇见你之前，我走发育路，一个人推塔、发育、收割，日子像一局局打完就忘的排位；遇见你之后，中路忽然就成了最想去看的方向。<br><br>我的喜欢写在风里，从此整个峡谷都是你。<br>你打中路的时候，煎雪落雨，心上是你，欢喜都躲在眉目里。<br><br>有你的局才叫开黑，没你的局，不过是又一场排位。<br>输赢我早已看淡，赢了你笑，输了我哄，怎样都好。<br><br>我不太会说漂亮话，只知道把蓝buff留给你，把兵线让给你，把整场游戏的心，都押在你身上。<br><br>峡谷相遇，山河万重。你守中路，我走发育路，挽弓如月，箭似流星，刀剑归鞘时，最想见的人，是你。<br><br>所以，打王者吗？</div>
+
+    <div class="photo-wrap">
+      <div class="gif-stack">
+        <img src="1/1.gif" alt="">
+        <img src="1/2.gif" alt="">
+      </div>
+    </div>
+
+    <div class="sign">—— 忆闪</div>
+  </div>
+</div>
+
+<div class="btn-row">
+  <button class="btn btn-yes" id="btnYes">打王者吗</button>
+  <button class="btn btn-no" id="btnNo">下次</button>
+</div>
+
+<!-- 弹窗 -->
+<div class="mask" id="mask">
+  <div class="dialog">
+    <div class="d-title" id="dTitle">忆闪</div>
+    <div class="d-body" id="dBody"></div>
+    <div class="d-actions">
+      <button class="d-btn" id="dCancel">再想想</button>
+      <button class="d-btn" id="dOk">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- 收尾页 -->
+<div class="bye" id="bye">
+  <div class="big">🌙</div>
+  <h2>下次见</h2>
+  <p>那下次吧，我等你。</p>
+</div>
+
+<div id="toast"></div>
+<div class="float-hearts" id="hearts"></div>
+
+<!-- 进入层（音乐被浏览器拦截时弹出） -->
+<div class="enter" id="enter">
+  <div class="enter-title">Yu.繁 · 忆闪</div>
+  <div class="enter-sub">进来看看</div>
+  <button class="enter-btn" id="enterBtn">点进去 ▶</button>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============ 配置 ============ */
+  var QQ = "20452321";                 // 换成自己的 QQ
+
+  // 正文（现代文学金句为主，一句古诗点缀，古风收尾）
+  var NOTE =
+    "我希望有个如你一般的人，\n" +
+    "打中路如风，带节奏如光，\n" +
+    "从清晨到夜晚，从星耀到荣耀。\n" +
+    "只要最后，能一起上分，就好。\n\n" +
+    "金风玉露一相逢，便胜却人间无数。\n" +
+    "峡谷这么大，偏偏就排到了你。\n\n" +
+    "你眼里有春和秋，胜过我见过的一切山川流。\n" +
+    "遇见你之前，我走发育路，一个人推塔、发育、收割，\n" +
+    "日子像一局局打完就忘的排位；\n" +
+    "遇见你之后，中路忽然就成了最想去看的方向。\n\n" +
+    "我的喜欢写在风里，从此整个峡谷都是你。\n" +
+    "你打中路的时候，煎雪落雨，心上是你，\n" +
+    "欢喜都躲在眉目里。\n\n" +
+    "有你的局才叫开黑，没你的局，不过是又一场排位。\n" +
+    "输赢我早已看淡，赢了你笑，输了我哄，怎样都好。\n\n" +
+    "我不太会说漂亮话，\n" +
+    "只知道把蓝buff留给你，把兵线让给你，\n" +
+    "把整场游戏的心，都押在你身上。\n\n" +
+    "峡谷相遇，山河万重。\n" +
+    "你守中路，我走发育路，\n" +
+    "挽弓如月，箭似流星，\n" +
+    "刀剑归鞘时，最想见的人，是你。\n\n" +
+    "所以，打王者吗？";
+
+  // 「下次」按钮的回应（我挽留，优美原创句，无古诗，最后尊重拒绝）
+  var LINES = [
+    "中路兵线，我一概不碰，都留给你",
+    "蓝buff我帮你打，谁来抢，我先挡在你前面",
+    "你安心守你的中路，后面的输出交给我，别回头",
+    "兵线、视野、人头，你要的，我都替你守着",
+    "不打游戏的话，就早点睡，梦里也别太累",
+    "其实打什么都行，我只是想多听你说两句话",
+    "遇见你之后，连输掉的局，都变得没那么难熬",
+    "这么晚了，你要睡就睡，明早我还喊你",
+    "别急着拒绝我，再给我一局的时间，好不好",
+    "……罢了，那就不打了",
+    "下次，我等你"
+  ];
+  var lineIndex = 0;
+
+  // 打字机配色（偏清爽蓝青，不浓艳）
+  var COLORS = ["#3a5a6b","#3a7a96","#3aa8d8","#4a8fb0","#5b7ae0","#4a6ba8","#3a8a8a","#5a7a9a","#6b5bd8","#3aa8b0"];
+
+  /* ============ DOM ============ */
+  var typewriterEl = document.getElementById("typewriter");
+  var mask = document.getElementById("mask");
+  var dBody = document.getElementById("dBody");
+  var dOk = document.getElementById("dOk");
+  var dCancel = document.getElementById("dCancel");
+  var btnYes = document.getElementById("btnYes");
+  var btnNo = document.getElementById("btnNo");
+  var toast = document.getElementById("toast");
+  var hearts = document.getElementById("hearts");
+  var bye = document.getElementById("bye");
+  var musicToggle = document.getElementById("musicToggle");
+
+  /* ============ 背景音乐 ============ */
+  var audio = new Audio("assets/ringtone.mp3");
+  audio.loop = true;
+  audio.volume = 0.7;
+  var musicStarted = false;
+  var enter = document.getElementById("enter");
+  var enterBtn = document.getElementById("enterBtn");
+
+  function startMusic(){
+    var p;
+    try { p = audio.play(); } catch(e){ p = null; }
+    if(p && p.then){
+      p.then(function(){
+        musicStarted = true;
+        musicToggle.textContent = "🔊";
+        musicToggle.classList.remove("muted");
+        enter.classList.remove("show");
+      }).catch(function(){
+        // 浏览器拦截了自动播放，弹出进入层
+        enter.classList.add("show");
+      });
+    } else {
+      // 老内核不返回 promise，视为已播放
+      musicStarted = true;
+      musicToggle.textContent = "🔊";
+      musicToggle.classList.remove("muted");
+      enter.classList.remove("show");
+    }
+  }
+  musicToggle.addEventListener("click", function(e){
+    e.stopPropagation();
+    if(audio.paused){
+      var p2;
+      try { p2 = audio.play(); } catch(err){ p2 = null; }
+      if(p2 && p2.catch){ p2.catch(function(){}); }
+      musicToggle.textContent = "🔊";
+      musicToggle.classList.remove("muted");
+    }else{
+      audio.pause();
+      musicToggle.textContent = "🔇";
+      musicToggle.classList.add("muted");
+    }
+  });
+  enterBtn.addEventListener("click", function(e){
+    e.stopPropagation();
+    startMusic();
+  });
+
+  /* ============ 打字机 ============ */
+  function runTypewriter(){
+    // 微信无 JS 时静态文字直接显示；有 JS 时从 DOM 读出后重新打字机打出
+    var raw = typewriterEl.innerHTML;
+    var text = NOTE;
+    if(raw && raw.replace(/<[^>]*>/g, "").trim()){
+      var tmp = document.createElement("div");
+      tmp.innerHTML = raw;
+      var brs = tmp.getElementsByTagName("br");
+      for(var i = brs.length - 1; i >= 0; i--){
+        brs[i].parentNode.replaceChild(document.createTextNode("\n"), brs[i]);
+      }
+      text = tmp.textContent;
+    }
+    typewriterEl.innerHTML = "";
+    var pos = 0;
+    var stopMs = 40;
+    function step(){
+      if(pos > text.length){
+        typewriterEl.innerHTML = escapeHtml(text) + '<span class="cursor"></span>';
+        return;
+      }
+      var shown = text.slice(0, pos);
+      var color = COLORS[Math.floor(Math.random() * COLORS.length)];
+      typewriterEl.style.color = color;
+      typewriterEl.innerHTML = escapeHtml(shown) + '<span class="cursor"></span>';
+      var phase = 0;
+      var timer = setInterval(function(){
+        phase++;
+        if(phase === 1){
+          typewriterEl.innerHTML = escapeHtml(shown) + '<span class="cursor"></span>';
+        } else if(phase === 2){
+          typewriterEl.innerHTML = escapeHtml(shown);
+        } else {
+          clearInterval(timer);
+          pos++;
+          setTimeout(step, stopMs);
+        }
+      }, stopMs);
+    }
+    step();
+  }
+
+  function escapeHtml(s){
+    return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+
+  /* ============ Toast ============ */
+  var toastTimer = null;
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toast.classList.remove("show"); }, 2000);
+  }
+
+  /* ============ 拉起 QQ ============ */
+  function openQQ(){
+    var url = "mqqwpa://im/chat?chat_type=wpa&uin=" + QQ + "&version=1";
+    var hidden = document.createElement("iframe");
+    hidden.style.display = "none";
+    hidden.src = url;
+    document.body.appendChild(hidden);
+    setTimeout(function(){ document.body.removeChild(hidden); }, 3000);
+    setTimeout(function(){
+      window.open("https://wpa.qq.com/msgrd?v=3&uin=" + QQ + "&site=qq&menu=yes", "_blank");
+    }, 1200);
+  }
+
+  /* ============ 弹窗 ============ */
+  function openDialog(msg, okCb){
+    dBody.textContent = msg;
+    mask.classList.add("show");
+    dOk.onclick = function(){
+      mask.classList.remove("show");
+      if(okCb) okCb();
+    };
+    dCancel.onclick = function(){
+      mask.classList.remove("show");
+    };
+  }
+
+  /* ============ 「打王者吗」按钮 ============ */
+  btnYes.addEventListener("click", function(){
+    startMusic();
+    showToast("上号！");
+    spawnHearts(6);
+    openQQ();
+  });
+
+  /* ============ 「下次」按钮 ============ */
+  btnNo.addEventListener("click", function(){
+    startMusic();
+    spawnHearts(1);
+    var line = LINES[lineIndex];
+    openDialog(line, function(){
+      if(lineIndex >= LINES.length - 1){
+        // 最后一句确认后，收个尾
+        bye.classList.add("show");
+      }else{
+        lineIndex++;
+      }
+    });
+  });
+
+  /* ============ 漂浮粒子 ============ */
+  function spawnHearts(n){
+    var symbols = ["✨","💙","🎮","❄","✦"];
+    for(var i=0;i<n;i++){
+      (function(){
+        var h = document.createElement("span");
+        h.className = "fh";
+        h.textContent = symbols[Math.floor(Math.random()*symbols.length)];
+        h.style.left = (Math.random()*100) + "vw";
+        h.style.fontSize = (14 + Math.random()*20) + "px";
+        var dur = 4 + Math.random()*4;
+        h.style.animationDuration = dur + "s";
+        h.style.opacity = 0.25 + Math.random()*0.35;
+        hearts.appendChild(h);
+        setTimeout(function(){ if(h.parentNode) h.parentNode.removeChild(h); }, dur*1000);
+      })();
+    }
+  }
+  runTypewriter();
+  startMusic();
+  for(var i=0;i<8;i++){
+    setTimeout(function(){ spawnHearts(1); }, i*280);
+  }
+
+  /* ============ 退出提示 ============ */
+  window.addEventListener("beforeunload", function(e){
+    e.preventDefault();
+    e.returnValue = "确定要离开吗？";
+    return e.returnValue;
+  });
+})();
+</script>
+</body>
+</html>
